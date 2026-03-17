@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>和食レシピ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: #faf9f7;
+    color: #1a1a18;
+    min-height: 100vh;
+    max-width: 640px;
+    margin: 0 auto;
+    padding-bottom: 2rem;
+  }
+
+  /* header */
+  .header {
+    padding: 1.5rem 1.25rem 1.1rem;
+    border-bottom: 1px solid #e8e6e0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    background: #faf9f7;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header h1 {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a18;
+    letter-spacing: 0.05em;
+  }
+  .header span {
+    font-size: 11px;
+    color: #888780;
+    letter-spacing: 0.08em;
+  }
+
+  /* tabs */
+  .tabs-wrap {
+    background: #faf9f7;
+    border-bottom: 1px solid #e8e6e0;
+    position: sticky;
+    top: 57px;
+    z-index: 9;
+  }
+  .tabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 1rem;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    padding: 0.6rem 0.85rem;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    color: #888780;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab.active {
+    color: #1a1a18;
+    border-bottom-color: #1a1a18;
+    font-weight: 500;
+  }
+
+  /* recipe list */
+  .recipes {
+    padding: 1rem 1rem;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 480px) {
+    .recipes { grid-template-columns: repeat(3, 1fr); }
+  }
+  .recipe-card {
+    background: #fff;
+    border: 1px solid #e8e6e0;
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.12s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .recipe-card:active { background: #f3f2ee; border-color: #c5c3bb; }
+  .recipe-card .emoji { font-size: 26px; margin-bottom: 7px; display: block; }
+  .recipe-card .name {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a18;
+    margin-bottom: 7px;
+    letter-spacing: 0.02em;
+    line-height: 1.4;
+  }
+  .recipe-card .meta {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  /* badges */
+  .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .badge-easy { background: #e8f3db; color: #3a6d10; }
+  .badge-mid  { background: #faeedd; color: #85500b; }
+  .badge-hard { background: #faeae7; color: #993c1d; }
+  .method-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    background: #e4eef9;
+    color: #1760a3;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+  .time-label { font-size: 11px; color: #888780; }
+
+  /* detail */
+  .detail { display: none; padding: 0 1.25rem 2rem; }
+  .detail.visible { display: block; }
+
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    font-size: 13px;
+    color: #888780;
+    cursor: pointer;
+    padding: 1.1rem 0 1rem;
+    font-family: 'Noto Sans JP', sans-serif;
+    letter-spacing: 0.04em;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .back-btn:active { color: #1a1a18; }
+
+  .detail-title {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+    color: #1a1a18;
+  }
+  .detail-sub {
+    font-size: 13px;
+    color: #888780;
+    margin-bottom: 0.75rem;
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .detail-desc {
+    font-size: 14px;
+    color: #5f5e5a;
+    margin-bottom: 1.5rem;
+    line-height: 1.75;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #e8e6e0;
+  }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: #888780;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e8e6e0;
+    margin-top: 1.25rem;
+  }
+
+  /* ingredients */
+  .ingredients {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    margin-bottom: 0.5rem;
+  }
+  .ing-item {
+    font-size: 13px;
+    color: #1a1a18;
+    padding: 6px 0;
+    border-bottom: 1px solid #f0efe9;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ing-item .amount { color: #888780; font-size: 12px; white-space: nowrap; }
+
+  /* steps */
+  .steps { margin-bottom: 0.5rem; }
+  .step { display: flex; gap: 12px; margin-bottom: 14px; align-items: flex-start; }
+  .step-num {
+    min-width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #f0efe9;
+    border: 1px solid #dddbd5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 500;
+    color: #5f5e5a;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+  .step-text { font-size: 14px; line-height: 1.75; color: #1a1a18; }
+
+  /* tip */
+  .tip {
+    background: #f5f4f0;
+    border-left: 2px solid #c5c3bb;
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: #5f5e5a;
+    line-height: 1.7;
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  /* cut guide */
+  .cut-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0.75rem 0 1rem;
+  }
+  .cut-card {
+    background: #f5f4f0;
+    border: 1px solid #e8e6e0;
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .cut-name { font-size: 12px; font-weight: 500; margin-bottom: 4px; color: #1a1a18; }
+  .cut-desc { font-size: 10px; color: #888780; line-height: 1.5; }
+
+  /* no results */
+  .empty { padding: 3rem 1.5rem; text-align: center; color: #888780; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1>和食レシピ</h1>
+    <span>シンプルに、おいしく</span>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="all">すべて</button>
+      <button class="tab" data-cat="汁物">汁物</button>
+      <button class="tab" data-cat="主菜">主菜</button>
+      <button class="tab" data-cat="副菜">副菜</button>
+      <button class="tab" data-cat="ご飯">ご飯</button>
+      <button class="tab" data-cat="豆">豆料理</button>
+      <button class="tab" data-cat="魚">魚料理</button>
+      <button class="tab" data-cat="煮物">煮物</button>
+      <button class="tab" data-cat="野菜">野菜</button>
+    </div>
+  </div>
+
+  <div class="recipes" id="recipes"></div>
+  <div class="detail" id="detail"></div>
+</div>
+
+<script>
+const CUT_GUIDE = `
+<div class="section-label">刺身の切り方ガイド</div>
+<div class="cut-grid">
+  <div class="cut-card">
+    <svg style="margin:4px auto 6px;display:block" width="60" height="36" viewBox="0 0 60 36">
+      <rect x="3" y="6" width="54" height="22" rx="3" fill="#c9dff5" stroke="#378ADD" stroke-width="0.8"/>
+      <line x1="3" y1="6" x2="57" y2="28" stroke="#185FA5" stroke-width="0.8" stroke-dasharray="3,2"/>
+    </svg>
+    <div class="cut-name">平造り</div>
+    <div class="cut-desc">刃を引きながら1cm幅に。マグロ・ぶりに</div>
+  </div>
+  <div class="cut-card">
+    <svg style="margin:4px auto 6px;display:block" width="60" height="36" viewBox="0 0 60 36">
+      <rect x="10" y="3" width="14" height="30" rx="3" fill="#c9dff5" stroke="#378ADD" stroke-width="0.8"/>
+      <rect x="32" y="3" width="14" height="30" rx="3" fill="#c9dff5" stroke="#378ADD" stroke-width="0.8"/>
+    </svg>
+    <div class="cut-name">そぎ切り</div>
+    <div class="cut-desc">刃を寝かせて薄く削ぐ。白身魚に</div>
+  </div>
+  <div class="cut-card">
+    <svg style="margin:4px auto 6px;display:block" width="60" height="36" viewBox="0 0 60 36">
+      <rect x="3" y="12" width="54" height="12" rx="2" fill="#c9dff5" stroke="#378ADD" stroke-width="0.8"/>
+      <line x1="15" y1="7" x2="15" y2="29" stroke="#185FA5" stroke-width="0.8"/>
+      <line x1="30" y1="7" x2="30" y2="29" stroke="#185FA5" stroke-width="0.8"/>
+      <line x1="45" y1="7" x2="45" y2="29" stroke="#185FA5" stroke-width="0.8"/>
+    </svg>
+    <div class="cut-name">細造り</div>
+    <div class="cut-desc">細く切る。いか・きすに</div>
+  </div>
+</div>`;
+
+const recipes = [
+  {id:1,emoji:'🍜',name:'豚汁',cat:'汁物',level:'易',time:'20分',method:'煮る',desc:'根菜たっぷり、体が温まる定番汁物',
+   ingredients:[['豚バラ肉','150g'],['大根','5cm'],['にんじん','1/2本'],['こんにゃく','1/2枚'],['ごぼう','1/2本'],['豆腐','1/2丁'],['みそ','大さじ3'],['だし','700ml']],
+   steps:['豚肉は3cm、野菜はすべて食べやすい大きさに切る。こんにゃくは手でちぎって下茹でする。','鍋に豚肉を入れ、水から煮て色が変わったらアクを取る。野菜・こんにゃくを加える。','だしを注いで中火で煮立てる。野菜が柔らかくなるまで12分ほど煮る。','豆腐を加え、火を弱めてみそを溶き入れる。沸騰させないよう注意して完成。'],
+   tip:'油を使わず水から豚肉を煮ることで、余分な脂をアクと一緒に取り除けます。すっきりした味わいに。'},
+  {id:2,emoji:'🐟',name:'鮭の塩焼き',cat:'主菜',level:'易',time:'15分',method:'グリル',desc:'シンプルな下ごしらえで旨味を引き出す',
+   ingredients:[['生鮭','2切れ'],['塩','小さじ1/2'],['酒','大さじ1'],['大根おろし','適量'],['すだち','1個']],
+   steps:['鮭に塩を両面に振り、10分置いて水分をペーパーで拭き取る。','グリルを予熱し、皮目を上にして中火で3〜4分焼く。','裏返して身の面をさらに3分焼き、火が通ったら完成。','大根おろしとすだちを添えて器に盛る。'],
+   tip:'塩を振って置く時間が大切。水分と臭みが出るので必ず拭き取りましょう。油は一切不要です。'},
+  {id:3,emoji:'🥢',name:'ほうれん草のおひたし',cat:'副菜',level:'易',time:'10分',method:'茹でる',desc:'出汁の旨味をしっかり含ませる基本の副菜',
+   ingredients:[['ほうれん草','1束（200g）'],['だし','100ml'],['醤油','大さじ1'],['みりん','大さじ1/2'],['かつお節','適量']],
+   steps:['鍋にたっぷりの湯を沸かし、塩少々（分量外）を加える。','ほうれん草を根元から入れて30秒〜1分茹でたら冷水に取り、水気を絞る。','だし・醤油・みりんを合わせたつけ汁に10分以上浸す。','食べやすい長さに切り揃え、かつお節をかけて盛る。'],
+   tip:'茹で過ぎると色が悪くなります。鮮やかな緑を保つよう手早く冷水に取るのがコツです。'},
+  {id:4,emoji:'🍱',name:'鶏そぼろ丼',cat:'ご飯',level:'易',time:'20分',method:'煮る',desc:'鶏・卵・絹さやで三色が鮮やかなご飯',
+   ingredients:[['鶏ひき肉','200g'],['卵','2個'],['絹さや','6枚'],['砂糖','大さじ1'],['醤油','大さじ2'],['みりん','大さじ1'],['酒','大さじ1'],['ご飯','2膳分']],
+   steps:['フライパンに鶏ひき肉・酒・醤油・みりん・砂糖・水大さじ2を入れて混ぜる。','中火にかけ、4〜5本の箸でほぐしながら汁気がなくなるまで煮る（油不要）。','別鍋で卵に砂糖・塩を加え、箸でかき混ぜながら弱火で炒り卵にする。','絹さやは塩茹でして斜め千切りにし、三色に並べて盛る。'],
+   tip:'水を加えることで油なしでもほぐれやすくなります。汁気が飛ぶまでしっかり煮ることが大切です。'},
+  {id:5,emoji:'🍲',name:'肉じゃが',cat:'主菜',level:'中',time:'35分',method:'煮る',desc:'家庭の味の代表。だしいらずで手軽に',
+   ingredients:[['牛薄切り肉','150g'],['じゃがいも','3個'],['玉ねぎ','1個'],['にんじん','1/2本'],['糸こんにゃく','1袋'],['砂糖','大さじ2'],['醤油','大さじ3'],['みりん','大さじ2'],['酒','大さじ2'],['水','300ml']],
+   steps:['じゃがいもは4等分、玉ねぎは8等分のくし切り、にんじんは乱切りにする。','鍋に水・酒・砂糖・みりんと全ての具材を入れ、中火で煮立てる。','アクを取り除き、醤油を加えて落し蓋をする。','弱中火で15〜20分、汁気が少なくなるまで煮る。'],
+   tip:'落し蓋で煮るだけで十分味が染みます。じゃがいもが崩れる前に火を止めましょう。'},
+  {id:6,emoji:'🍚',name:'炊き込みご飯',cat:'ご飯',level:'中',time:'60分',method:'炊く',desc:'具材の旨味がご飯に染みわたる',
+   ingredients:[['米','2合'],['鶏もも肉','150g'],['にんじん','1/3本'],['油揚げ','1枚'],['しめじ','1/2パック'],['醤油','大さじ2'],['みりん','大さじ1'],['酒','大さじ1'],['だし','適量']],
+   steps:['米は洗って30分以上浸水させる。具材はすべて細かく切る。','炊飯器に米・醤油・みりん・酒を入れ、2合の目盛りまでだしを注ぐ。','具材を上に広げ（混ぜない）、通常モードで炊く。','炊き上がったら全体を底からやさしく混ぜ、3分蒸らして完成。'],
+   tip:'具材を先に混ぜると炊きムラの原因に。必ず上に乗せてから炊いてください。'},
+  {id:7,emoji:'🥟',name:'茶碗蒸し',cat:'主菜',level:'中',time:'30分',method:'蒸す',desc:'なめらかな口当たりの上品な蒸し料理',
+   ingredients:[['卵','2個'],['だし','300ml'],['醤油','小さじ1'],['みりん','小さじ1'],['塩','ひとつまみ'],['鶏もも肉','50g'],['えび','4尾'],['三つ葉','適量']],
+   steps:['卵をよく溶きほぐし、冷ましただし・醤油・みりん・塩を加えて混ぜ、こし器で漉す。','鶏肉は小さく切り、えびは背わたを除く。茶碗に具を入れ、卵液を注ぐ。','蒸し器に湯を沸かし、強火で1分→弱火に落として12〜15分蒸す。','竹串を刺して澄んだ汁が出たら完成。三つ葉を飾る。'],
+   tip:'強火で蒸し続けると「す」（気泡）が入ります。弱火でゆっくり蒸すのが滑らかに仕上げるコツです。'},
+  {id:8,emoji:'🍳',name:'だし巻き卵',cat:'主菜',level:'難',time:'15分',method:'焼く',desc:'丁寧な火加減が決め手の技あり一品',
+   ingredients:[['卵','3個'],['だし','50ml'],['醤油','小さじ1/2'],['みりん','小さじ1'],['砂糖','小さじ1'],['塩','ひとつまみ']],
+   steps:['卵を溶きほぐし、だし・醤油・みりん・砂糖・塩を加えてよく混ぜる。','卵焼き器をペーパーで薄くなじませる程度に温め、卵液の1/3を流し入れる。','半熟のうちに奥から手前へ巻き、奥に寄せる。残りを2回に分けて同様に巻く。','巻きすで形を整え、粗熱が取れたら切り分ける。'],
+   tip:'油はペーパーでなじませる程度で十分。弱めの中火でゆっくりが目標です。'},
+  {id:9,emoji:'🫘',name:'ひじきの煮物',cat:'副菜',level:'易',time:'25分',method:'煮る',desc:'常備菜にも最適な定番副菜',
+   ingredients:[['乾燥ひじき','20g'],['にんじん','1/3本'],['油揚げ','1枚'],['だし','150ml'],['醤油','大さじ1.5'],['みりん','大さじ1'],['砂糖','小さじ1'],['酒','大さじ1']],
+   steps:['ひじきは水で20分ほど戻し、ざるで水気を切る。','にんじんは細切り、油揚げは熱湯をかけて油抜きしてから細切りにする。','鍋にだし・醤油・みりん・砂糖・酒と全ての具材を入れ、中火で煮立てる。','落し蓋をして弱火で10〜12分、汁気が少なくなるまで煮て完成。'],
+   tip:'油揚げの油抜きをすることで味がよく染み込みます。冷蔵で3〜4日保存できる常備菜です。'},
+  {id:10,emoji:'🥦',name:'白和え',cat:'副菜',level:'中',time:'20分',method:'和える',desc:'豆腐ベースの和え衣でやさしい味わい',
+   ingredients:[['木綿豆腐','1/2丁'],['ほうれん草','1/2束'],['にんじん','1/4本'],['白すりごま','大さじ2'],['砂糖','大さじ1'],['醤油','小さじ1'],['塩','ひとつまみ'],['みそ','小さじ1/2']],
+   steps:['豆腐はペーパーに包んで重しを乗せ、15分以上水切りする。','ほうれん草は塩茹でして水気を絞り3cm幅に。にんじんは細切りにして下茹でする。','豆腐をなめらかになるまでよく潰し、すりごま・砂糖・醤油・みそ・塩を加えて和え衣を作る。','野菜の水気をしっかり絞り、和え衣と混ぜ合わせて器に盛る。'],
+   tip:'豆腐の水切りが不十分だと水っぽくなります。時間をかけてしっかり水気を飛ばしましょう。'},
+  {id:11,emoji:'🟤',name:'五目豆',cat:'豆',level:'易',time:'40分',method:'煮る',desc:'大豆と根菜をやさしい甘辛味で煮た常備菜',
+   ingredients:[['大豆（水煮）','200g'],['にんじん','1/2本'],['ごぼう','1/2本'],['こんにゃく','1/2枚'],['昆布','5cm角1枚'],['砂糖','大さじ2'],['醤油','大さじ2'],['みりん','大さじ1'],['酒','大さじ1'],['水','150ml']],
+   steps:['にんじんは1cm角、ごぼうは小口切りにして水にさらす。こんにゃくは小さくちぎって下茹でする。昆布はハサミで細切りにする。','鍋に水・酒・砂糖・みりんと全ての具材を入れて中火で煮立てる。','アクを取り除き、醤油を加えて落し蓋をする。','弱火で20〜25分、汁気がほぼなくなるまでじっくり煮て完成。'],
+   tip:'大豆は水煮缶を使えば手軽に作れます。冷蔵で4〜5日保存できます。'},
+  {id:12,emoji:'🍵',name:'豆腐の味噌汁',cat:'豆',level:'易',time:'10分',method:'煮る',desc:'毎日飲みたい、だしの旨味が際立つ一椀',
+   ingredients:[['絹ごし豆腐','1/2丁'],['わかめ（乾燥）','小さじ1'],['だし','400ml'],['みそ','大さじ1.5'],['青ねぎ','適量']],
+   steps:['わかめは水で戻しておく。豆腐は1.5cm角に切る。','鍋にだしを入れて中火で温め、沸騰直前になったら豆腐を加える。','豆腐が温まったらわかめを加え、火を弱めてみそを溶き入れる。','沸騰させずに器に盛り、青ねぎを散らして完成。'],
+   tip:'みそを入れたら沸騰させないことが鉄則。香りと風味が逃げてしまいます。'},
+  {id:13,emoji:'🫛',name:'えんどう豆ご飯',cat:'豆',level:'易',time:'60分',method:'炊く',desc:'旬の香りをそのまま閉じ込めた春のご飯',
+   ingredients:[['米','2合'],['えんどう豆（さやなし）','150g'],['塩','小さじ1'],['酒','大さじ1'],['昆布','5cm角1枚'],['水','適量']],
+   steps:['米は洗って30分浸水させる。えんどう豆はさやから取り出す。','炊飯器に米・塩・酒を入れ、2合の目盛りまで水を注ぐ。昆布を乗せる。','えんどう豆を上に広げ（混ぜない）、通常モードで炊く。','炊き上がったら昆布を取り出し、全体をやさしく混ぜて3分蒸らす。'],
+   tip:'豆は炊く前に加えることで、ご飯に豆の甘みと香りが移ります。'},
+  {id:14,emoji:'🟡',name:'黒豆の甘煮',cat:'豆',level:'中',time:'90分',method:'煮る',desc:'ふっくらつやつや、丁寧に時間をかける一品',
+   ingredients:[['黒豆（乾燥）','200g'],['砂糖','150g'],['醤油','大さじ1'],['塩','小さじ1/4'],['重曹','小さじ1/4'],['水','1200ml']],
+   steps:['黒豆はさっと洗い、砂糖・醤油・塩・重曹を溶かした水に一晩（8時間以上）漬ける。','漬け汁ごと鍋に移し、中火で煮立ててアクを丁寧に取り除く。','落し蓋と鍋蓋をして弱火で2〜3時間、豆が柔らかくなるまでゆっくり煮る。煮汁が減ったら水を足す。','火を止めてそのまま冷ます。冷める過程でさらに味が染みる。'],
+   tip:'煮ている間は豆が常に煮汁に浸っている状態を保つことが大切です。'},
+  {id:15,emoji:'🐠',name:'さわらの煮付け',cat:'魚',level:'中',time:'25分',method:'煮る',desc:'煮汁をからめてふっくら仕上げる基本の煮魚',
+   ingredients:[['さわら（切り身）','2切れ'],['醤油','大さじ3'],['みりん','大さじ3'],['酒','大さじ3'],['砂糖','大さじ1'],['水','100ml'],['しょうが','1かけ'],['青ねぎ','適量']],
+   steps:['さわらの皮目に浅く切り込みを入れる。熱湯をかけて霜降りし、臭みを取る。','鍋に煮汁としょうがを入れて中火で煮立てる。','煮立ったら魚を皮目を上にして入れ、落し蓋をして中弱火で8〜10分煮る。','煮汁を魚にかけながらとろみが出るまで煮詰め、青ねぎを添える。'],
+   tip:'霜降りは必ず行いましょう。臭みが格段に取れます。落し蓋で少ない煮汁でも全体に味が回ります。'},
+  {id:16,emoji:'🐡',name:'かれいの煮付け',cat:'魚',level:'中',time:'20分',method:'煮る',desc:'白身のやさしい甘みを活かした煮魚の定番',
+   ingredients:[['かれい','2切れ'],['醤油','大さじ2.5'],['みりん','大さじ2.5'],['酒','大さじ3'],['砂糖','大さじ1'],['水','80ml'],['しょうが（薄切り）','3枚']],
+   steps:['かれいは表面に十字の切り込みを入れ、熱湯をかけて霜降りにする。','フライパンか平鍋に煮汁としょうがを入れて煮立てる。','かれいを入れ、落し蓋をして中火で7〜8分煮る。','落し蓋を外し、煮汁を魚に何度もかけながら照りが出るまで煮詰めて完成。'],
+   tip:'かれいは身が崩れやすいので煮過ぎ注意。煮汁が沸騰してから魚を入れることで、表面がすぐ締まります。'},
+  {id:17,emoji:'🍣',name:'刺身の盛り合わせ（切り方）',cat:'魚',level:'中',time:'20分',method:'切る',desc:'切り方を覚えるだけで見違える本格刺身',
+   ingredients:[['まぐろ（柵）','150g'],['たい（柵）','150g'],['いか（胴）','1杯分'],['大葉','6枚'],['大根（つま）','適量'],['わさび・醤油','適量']],
+   steps:['まぐろは平造りで切る。刃を手前に引きながら、繊維に対して垂直に1cm幅に切る。','たいはそぎ切りで切る。刃を寝かせて斜め45度で薄く削ぐように切る。','いかは細造りで切る。皮を剥いた胴を開き、繊維に沿って細く切る。','大根はかつら剥きにして細くほぐしてつまを作り、大葉とともに器に盛る。'],
+   tip:'包丁はよく研いだものを使い、押さず引いて一回で切ること。切断面がなめらかになります。',cutGuide:true},
+  {id:18,emoji:'🦑',name:'いかの姿煮',cat:'魚',level:'中',time:'30分',method:'煮る',desc:'丸ごと煮てうま味を逃さない一品',
+   ingredients:[['いか（小〜中）','2杯'],['醤油','大さじ2.5'],['みりん','大さじ2'],['酒','大さじ3'],['砂糖','大さじ1'],['しょうが','1かけ'],['水','100ml']],
+   steps:['いかは胴から足をゆっくり引き抜き、軟骨・内臓を取り除く。足は目と口ばしを切り取る。','胴に足をまとめて詰め戻し、楊枝で口を留める。','鍋に煮汁としょうがを入れて煮立て、いかを入れる。','中火で落し蓋をして10〜12分煮て、輪切りにして盛る。'],
+   tip:'いかは煮過ぎると固くなります。10〜12分を目安にしましょう。'},
+  {id:19,emoji:'🌿',name:'筑前煮（お煮しめ）',cat:'煮物',level:'中',time:'50分',method:'煮る',desc:'根菜と鶏肉をじっくり煮た晴れの日の一品',
+   ingredients:[['鶏もも肉','200g'],['ごぼう','1/2本'],['にんじん','1/2本'],['れんこん','100g'],['里芋','3個'],['こんにゃく','1/2枚'],['干ししいたけ','4枚'],['絹さや','6枚'],['だし（椎茸戻し汁込み）','300ml'],['醤油','大さじ3'],['みりん','大さじ2'],['砂糖','大さじ1.5'],['酒','大さじ2']],
+   steps:['干ししいたけは水で戻す（戻し汁はだしに使う）。里芋は下茹でして皮を剥く。れんこん・ごぼうは乱切りにして水にさらす。こんにゃくはちぎって下茹でする。','鍋に鶏肉・ごぼう・にんじん・れんこん・しいたけ・こんにゃくを入れ、だしと酒・砂糖・みりんを加えて中火で煮立てる。','アクを丁寧に取り除き、里芋を加える。落し蓋をして中弱火で15分煮る。','醤油を加えてさらに10〜15分、汁気が少なくなるまで煮る。仕上げに絹さやを加えてさっと煮て完成。'],
+   tip:'冷めるときにさらに味が入るので、少し薄めで仕上げるとちょうどよいです。'},
+  {id:20,emoji:'🥬',name:'小松菜の煮びたし',cat:'野菜',level:'易',time:'15分',method:'煮る',desc:'だしをたっぷり吸わせたやさしい一品',
+   ingredients:[['小松菜','1束（250g）'],['だし','200ml'],['醤油','大さじ1.5'],['みりん','大さじ1'],['砂糖','小さじ1/2'],['油揚げ','1/2枚'],['かつお節','適量']],
+   steps:['小松菜は根元を落として5cm幅に切る。油揚げは熱湯で油抜きして細切りにする。','鍋にだし・醤油・みりん・砂糖を合わせて中火で煮立てる。','油揚げを加えてひと煮したら、小松菜の茎を先に入れ30秒後に葉も加える。','ふたをして弱火で2〜3分煮て、かつお節をかけて完成。'],
+   tip:'小松菜は煮過ぎず食感を残すのがポイント。茎と葉を時間差で入れると均一に仕上がります。'},
+  {id:21,emoji:'🍆',name:'焼きナス',cat:'野菜',level:'易',time:'20分',method:'焼く',desc:'皮ごと直火で焼いて甘みを最大限に引き出す',
+   ingredients:[['なす','3本'],['だし','大さじ2'],['醤油','大さじ1'],['みりん','大さじ1/2'],['しょうが','1かけ'],['かつお節','適量'],['青ねぎ','適量']],
+   steps:['なすはへたを残したままグリルまたはガスコンロの直火にかける。','全面を転がしながら皮が真っ黒になるまで10〜15分焼く（中まで火が通ること）。','粗熱が取れたら皮を手で剥く。水にさらさず、そのまま食べやすい大きさに割く。','だし・醤油・みりんを合わせたたれをかけ、おろし生姜・青ねぎ・かつお節を添える。'],
+   tip:'皮を真っ黒まで焼くのが甘みのコツ。水にさらすと旨味が逃げるので、粗熱が取れてから皮を剥きましょう。'},
+  {id:22,emoji:'🫑',name:'茄子とピーマンのみそ煮絡め',cat:'野菜',level:'易',time:'20分',method:'煮絡め',desc:'油を使わず蒸し煮で仕上げるヘルシー版',
+   ingredients:[['なす','2本'],['ピーマン','3個'],['みそ','大さじ1.5'],['みりん','大さじ1'],['砂糖','小さじ1'],['醤油','小さじ1'],['酒','大さじ2'],['水','大さじ3'],['しょうが','1かけ']],
+   steps:['なすは乱切り、ピーマンはひと口大に切る。みそ・みりん・砂糖・醤油・酒・水を混ぜ合わせてたれを作る。','フライパンに水大さじ2（分量外）を入れ、なすを加えてふたをして中火で3分蒸す。','ピーマンとたれを加え、ふたをしてさらに2〜3分蒸し煮にする。','ふたを外して汁気を飛ばし、おろし生姜を加えてざっと混ぜて完成。'],
+   tip:'油の代わりに水で蒸すことでカロリーを抑えつつ、なすをしっかり柔らかく仕上げられます。'},
+  {id:23,emoji:'🥔',name:'こふきいも',cat:'野菜',level:'易',time:'25分',method:'茹でる',desc:'粉をふかせる仕上げが決め手のシンプル副菜',
+   ingredients:[['じゃがいも','4個（中）'],['塩','小さじ1/2'],['バター','10g（省略可）'],['パセリ（乾燥）','適量']],
+   steps:['じゃがいもは皮付きのまま鍋に入れ、かぶるくらいの水と塩を加えて茹でる。','竹串がすっと通るまで15〜18分茹でたら、茹で汁を捨てる。','鍋を弱火にかけ、鍋を揺すりながら水分を飛ばす。白い粉をふいてきたら完成。','バターをひと切れ乗せて溶かし、パセリをふって盛る。'],
+   tip:'最後の粉をふかせる工程はしっかり水分を飛ばすのがポイント。鍋を揺すり続けることで均一に仕上がります。'},
+  {id:24,emoji:'🥦',name:'ブロッコリーのかつお醤油和え',cat:'野菜',level:'易',time:'10分',method:'茹でる',desc:'シンプルな和え衣で素材の甘みを活かす',
+   ingredients:[['ブロッコリー','1株（約300g）'],['醤油','大さじ1'],['みりん','大さじ1/2'],['かつお節','ひとつかみ（3g）'],['塩','少々（茹で用）']],
+   steps:['ブロッコリーは小房に分け、茎は皮を厚めに剥いて食べやすく切る。','鍋に湯を沸かして塩を加え、茎から先に入れて1分、房を加えてさらに1〜2分茹でる。','冷水に取って鮮やかな緑を固定し、水気をしっかり切る。','醤油・みりんを合わせ、かつお節とブロッコリーを和えて盛る。'],
+   tip:'茹で時間は短めでやや歯ごたえを残すのが和え物のコツ。水気が残ると味が薄まるので、しっかり切ってから和えましょう。'},
+];
+
+let currentCat = 'all';
+
+function levelClass(l) {
+  return l==='易' ? 'badge-easy' : l==='中' ? 'badge-mid' : 'badge-hard';
+}
+
+function renderList() {
+  const list = currentCat==='all' ? recipes : recipes.filter(r => r.cat===currentCat);
+  const c = document.getElementById('recipes');
+  if (list.length === 0) {
+    c.innerHTML = '<div class="empty">レシピがありません</div>';
+    c.style.display = 'block';
+  } else {
+    c.innerHTML = list.map(r => `
+      <div class="recipe-card" onclick="showDetail(${r.id})">
+        <span class="emoji">${r.emoji}</span>
+        <div class="name">${r.name}</div>
+        <div class="meta">
+          <span class="badge ${levelClass(r.level)}">${r.level}</span>
+          <span class="method-tag">${r.method}</span>
+          <span class="time-label">${r.time}</span>
+        </div>
+      </div>`).join('');
+    c.style.display = 'grid';
+  }
+  document.getElementById('detail').style.display = 'none';
+  document.getElementById('detail').classList.remove('visible');
+  window.scrollTo(0, 0);
+}
+
+function showDetail(id) {
+  const r = recipes.find(x => x.id===id);
+  if (!r) return;
+  const d = document.getElementById('detail');
+  d.innerHTML = `
+    <button class="back-btn" onclick="goBack()">← 一覧に戻る</button>
+    <div class="detail-title">${r.emoji} ${r.name}</div>
+    <div class="detail-sub">
+      <span class="badge ${levelClass(r.level)}">${r.level}</span>
+      <span class="method-tag">${r.method}</span>
+      <span class="time-label">${r.time}</span>
+      <span style="color:#888780;font-size:12px">${r.cat}</span>
+    </div>
+    <div class="detail-desc">${r.desc}</div>
+    <div class="section-label">材料（2人分）</div>
+    <div class="ingredients">
+      ${r.ingredients.map(([n,a]) => `<div class="ing-item"><span>${n}</span><span class="amount">${a}</span></div>`).join('')}
+    </div>
+    ${r.cutGuide ? CUT_GUIDE : ''}
+    <div class="section-label">作り方</div>
+    <div class="steps">
+      ${r.steps.map((s,i) => `<div class="step"><div class="step-num">${i+1}</div><div class="step-text">${s}</div></div>`).join('')}
+    </div>
+    <div class="section-label">ポイント</div>
+    <div class="tip">${r.tip}</div>
+  `;
+  document.getElementById('recipes').style.display = 'none';
+  d.classList.add('visible');
+  d.style.display = 'block';
+  window.scrollTo(0, 0);
+}
+
+function goBack() {
+  renderList();
+}
+
+document.getElementById('tabs').addEventListener('click', e => {
+  const btn = e.target.closest('.tab');
+  if (!btn) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentCat = btn.dataset.cat;
+  renderList();
+});
+
+renderList();
+</script>
+</body>
+</html>
